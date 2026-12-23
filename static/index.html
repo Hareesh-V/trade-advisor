@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Groww TradeLab v2 — Simple Stock Picks, Risk Shield &amp; Screener</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Animated Candlestick Loader Overlay -->
+  <div id="globalLoader" class="loader-overlay hidden" aria-hidden="true">
+    <div class="loader-card">
+      <div class="candle-spinner" aria-label="Loading market data">
+        <div class="cs-bar cs-g cs-1"></div>
+        <div class="cs-bar cs-r cs-2"></div>
+        <div class="cs-bar cs-g cs-3"></div>
+        <div class="cs-bar cs-r cs-4"></div>
+        <div class="cs-bar cs-g cs-5"></div>
+      </div>
+      <div class="loader-title" id="loaderTitle">Analyzing live market data...</div>
+      <div class="loader-sub" id="loaderSub">Fetching candles &amp; running non-lagging checks</div>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">G</div>
+      <div>
+        <div class="brand-title">Groww TradeLab <span class="v2-pill">v2</span></div>
+        <div class="brand-sub">Simple Picks · Risk Shield · Live Screener</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="navTabs">
+      <button class="nav-btn active" data-tab="picks">Pick &amp; Analyze</button>
+      <button class="nav-btn" data-tab="discover">Discover NSE</button>
+      <button class="nav-btn" data-tab="shield">Risk Shield</button>
+      <button class="nav-btn" data-tab="chart">Chart</button>
+      <button class="nav-btn" data-tab="settings">⚙ Settings</button>
+    </nav>
+
+    <div class="status-pills">
+      <div class="theme-switcher" id="themeSwitcher" title="Switch color theme">
+        <button type="button" class="theme-btn active" data-theme-choice="light">☀ Light</button>
+        <button type="button" class="theme-btn" data-theme-choice="slate">◐ Slate</button>
+        <button type="button" class="theme-btn" data-theme-choice="midnight">☾ Dark</button>
+      </div>
+      <span class="pill pill-mode" id="modePill">PAPER MODE</span>
+      <span class="pill pill-feed" id="feedPill">DATA: YAHOO</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: PICK & ANALYZE ==================== -->
+    <section id="tab-picks" class="tab-view active">
+      <!-- Market Mood Strip -->
+      <div class="mood-bar" id="marketMoodBar">
+        <span class="muted">Loading Nifty 50 &amp; India VIX mood...</span>
+      </div>
+
+      <!-- Search Any Stock + Watchlist Analyze -->
+      <div class="panel hero-bar">
+        <div class="hero-left">
+          <h1>Pick &amp; Analyze</h1>
+          <p class="muted">Check any NSE stock instantly or scan your watchlist with non-lagging setups.</p>
+        </div>
+        <div class="hero-actions">
+          <input type="text" id="instantSymbol" class="search-lg" placeholder="Any NSE stock (e.g. TITAN, RELIANCE)" />
+          <button type="button" class="btn btn-info" id="btnRateInstant">Rate Live</button>
+          <button type="button" class="btn btn-primary" id="btnAnalyzeWatchlist">Analyze Watchlist</button>
+        </div>
+      </div>
+
+      <!-- Instant Verdict Result -->
+      <div id="instantResult" class="hidden"></div>
+
+      <!-- Simple 1-Click Filter Pills -->
+      <div class="filter-bar">
+        <div class="pill-group" id="picksFilterPills">
+          <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+          <button type="button" class="filter-pill fp-sb" data-filter="STRONG BUY">Strong Buy</button>
+          <button type="button" class="filter-pill fp-b" data-filter="BUY">Buy</button>
+          <button type="button" class="filter-pill fp-div" data-filter="BULL_DIV">Bullish RSI Div</button>
+          <button type="button" class="filter-pill fp-h" data-filter="HOLD / WAIT">Hold / Wait</button>
+          <button type="button" class="filter-pill fp-s" data-filter="SELL">Sell</button>
+        </div>
+        <div class="filter-right">
+          <input type="text" id="picksSearch" class="mini-input" placeholder="Filter symbol..." />
+          <select id="picksAutoRefresh" class="mini-select" title="Auto-refresh live picks">
+            <option value="0" selected>Auto: Off</option>
+            <option value="60">Auto: 60s</option>
+            <option value="120">Auto: 2m</option>
+          </select>
+          <span class="muted mono" id="picksStatus">Ready</span>
+        </div>
+      </div>
+
+      <!-- Watchlist Cards Grid -->
+      <div id="picksGrid" class="picks-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 2: DISCOVER NSE ==================== -->
+    <section id="tab-discover" class="tab-view">
+      <div class="subtab-bar" id="discoverSubtabs">
+        <button type="button" class="subtab-btn active" data-sub="nse">Top NSE Stocks (~2,800)</button>
+        <button type="button" class="subtab-btn" data-sub="movers">Big Movers &amp; Look-Alikes</button>
+        <button type="button" class="subtab-btn" data-sub="screener">Live Strategy Scan</button>
+      </div>
+
+      <!-- Sub-view A: Top NSE Stocks -->
+      <div id="sub-nse" class="sub-view active">
+        <div class="panel controls-row">
+          <div class="ctrl">
+            <label>Universe</label>
+            <select id="nseIndex">
+              <option value="NIFTY500">Nifty 500</option>
+              <option value="NIFTY50">Nifty 50</option>
+              <option value="MIDCAP150">Midcap 150</option>
+              <option value="SMALLCAP250">Smallcap 250</option>
+              <option value="ALL">All NSE (~2,800)</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label>Filter</label>
+            <select id="nseFilter">
+              <option value="ALL">All Stocks</option>
+              <option value="STRONG BUY">Strong Buy Only</option>
+              <option value="BUY">Buy &amp; Strong Buy</option>
+              <option value="BULL_DIV">Bullish RSI Div</option>
+              <option value="SELL">Sell / Avoid</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label>Search</label>
+            <input type="text" id="nseSearch" placeholder="Symbol or sector..." />
+          </div>
+          <div class="ctrl-btns">
+            <button type="button" class="btn btn-primary" id="btnScanNse">Scan NSE</button>
+            <button type="button" class="btn btn-info" id="btnNseLivePrices">Live Today Prices</button>
+            <button type="button" class="btn btn-ghost" id="btnSyncBhav">Sync EOD</button>
+          </div>
+        </div>
+        <div class="status-line muted" id="nseStatus">Click Scan NSE to rank top stocks from cached NSE Bhavcopy.</div>
+        <div class="panel table-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Rating</th>
+                  <th>Score</th>
+                  <th>Close ₹</th>
+                  <th>1D %</th>
+                  <th>Live Today</th>
+                  <th>Deliv %</th>
+                  <th>Signals</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="nseBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-view B: Big Movers & Look-Alikes -->
+      <div id="sub-movers" class="sub-view">
+        <div class="panel controls-row">
+          <div class="ctrl">
+            <label>Lookback Window</label>
+            <select id="movWindow">
+              <option value="5">Last 5 Days</option>
+              <option value="20" selected>Last 20 Days</option>
+              <option value="60">Last 60 Days</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label>Min Move %</label>
+            <select id="movMinPct">
+              <option value="8">8%+</option>
+              <option value="10" selected>10%+</option>
+              <option value="15">15%+</option>
+            </select>
+          </div>
+          <div class="ctrl-btns">
+            <button type="button" class="btn btn-primary" id="btnFindMovers">Find Big Movers &amp; Look-Alikes</button>
+          </div>
+        </div>
+        <div class="status-line muted" id="movStatus">Finds recent 10%+ movers and today's cleanest A+ look-alike setups.</div>
+        <div class="two-col">
+          <div class="panel">
+            <h3>Recent Big Movers</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Symbol</th><th>Move %</th><th>Date</th><th>Traits</th><th>Action</th></tr></thead>
+                <tbody id="moversBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Today's Look-Alike Setups (Top 15)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Symbol</th><th>Match</th><th>Close ₹</th><th>Signals</th><th>Action</th></tr></thead>
+                <tbody id="lookAlikeBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-view C: Live Strategy Scan -->
+      <div id="sub-screener" class="sub-view">
+        <div class="panel controls-row">
+          <div class="ctrl">
+            <label>Strategy</label>
+            <select id="scrStrategy"></select>
+          </div>
+          <div class="ctrl">
+            <label>Timeframe</label>
+            <select id="scrTimeframe">
+              <option value="5m">5m</option>
+              <option value="15m" selected>15m</option>
+              <option value="1h">1h</option>
+              <option value="1d">1d (Swing)</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label>Signal</label>
+            <select id="scrSignal">
+              <option value="ALL">ALL</option>
+              <option value="BUY" selected>BUY Only</option>
+              <option value="SELL">SELL Only</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label>Auto-Refresh</label>
+            <select id="scrAutoRefresh">
+              <option value="0" selected>Off</option>
+              <option value="30">Every 30s</option>
+              <option value="60">Every 60s</option>
+            </select>
+          </div>
+          <div class="ctrl-btns">
+            <button type="button" class="btn btn-primary" id="btnRunScreener">Run Live Scan</button>
+          </div>
+        </div>
+        <div class="status-line muted" id="scrStatus">Select a strategy (e.g. RSI Divergence Reversal + BUY Only) and click Run Live Scan.</div>
+        <div class="panel table-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Signal</th>
+                  <th>Score</th>
+                  <th>LTP</th>
+                  <th>Chg %</th>
+                  <th>RSI(14)</th>
+                  <th>Entry / SL / Target</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="scrBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: RISK SHIELD ==================== -->
+    <section id="tab-shield" class="tab-view">
+      <div class="panel">
+        <div class="shield-header">
+          <div>
+            <h2>Risk Shield — Auto Trade Planner</h2>
+            <p class="muted">Enter any stock &amp; your capital. We calculate safe Qty, Entry, Stop-Loss, Targets &amp; 6 safety gates.</p>
+          </div>
+          <div class="quick-chips">
+            <span class="muted">Quick try:</span>
+            <button type="button" class="chip-btn" onclick="window.__tryShield('TITAN')">TITAN</button>
+            <button type="button" class="chip-btn" onclick="window.__tryShield('RELIANCE')">RELIANCE</button>
+            <button type="button" class="chip-btn" onclick="window.__tryShield('TCS')">TCS</button>
+            <button type="button" class="chip-btn" onclick="window.__tryShield('LGEINDIA')">LGEINDIA</button>
+          </div>
+        </div>
+
+        <div class="controls-row" style="margin-top:12px;">
+          <div class="ctrl">
+            <label>Stock Name (NSE)</label>
+            <input type="text" id="shSymbol" value="TITAN" placeholder="e.g. TITAN" />
+          </div>
+          <div class="ctrl">
+            <label>My Capital (₹)</label>
+            <input type="number" id="shCapital" value="100000" min="1000" step="any" />
+          </div>
+          <div class="ctrl">
+            <label>How Long?</label>
+            <select id="shMode">
+              <option value="intraday">Intraday (Today)</option>
+              <option value="swing" selected>Swing (Few Days)</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label>My Mood Right Now</label>
+            <select id="shMood">
+              <option value="Calm & Patient" selected>Calm &amp; Patient</option>
+              <option value="FOMO / Rushed">FOMO / Rushed</option>
+              <option value="Revenge / Recovering Loss">Revenge / Recovering Loss</option>
+            </select>
+          </div>
+          <div class="ctrl-btns">
+            <button type="button" class="btn btn-primary" id="btnRunShield">Check Safety &amp; Calculate</button>
+          </div>
+        </div>
+
+        <div id="shieldResult" style="margin-top:14px;"></div>
+      </div>
+
+      <!-- Paper Portfolio & Trade Journal -->
+      <div class="kpi-strip" id="paperKpis"></div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head-row">
+            <h3>Paper Positions &amp; Orders</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshPaper">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Symbol</th><th>Side</th><th>Qty</th><th>Avg / LTP</th><th>P&amp;L</th><th>Action</th></tr></thead>
+              <tbody id="paperPosBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head-row">
+            <h3>My Trade Journal</h3>
+            <span class="muted" style="font-size:12px;">Track discipline &amp; mistakes</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Symbol</th><th>Plan</th><th>Mood</th><th>Status</th><th>P&amp;L</th><th>Close</th></tr></thead>
+              <tbody id="journalBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: CHART ==================== -->
+    <section id="tab-chart" class="tab-view">
+      <div class="panel controls-row">
+        <div class="ctrl">
+          <label>Stock</label>
+          <select id="chSymbol"></select>
+        </div>
+        <div class="ctrl">
+          <label>Timeframe</label>
+          <select id="chTimeframe">
+            <option value="5m">5m</option>
+            <option value="15m" selected>15m</option>
+            <option value="1h">1h</option>
+            <option value="1d">1d (Daily)</option>
+          </select>
+        </div>
+        <div class="chart-toggles">
+          <label><input type="checkbox" id="ovEma" checked /> EMA 9/20/50</label>
+          <label><input type="checkbox" id="ovVwap" checked /> VWAP</label>
+          <label><input type="checkbox" id="ovSt" checked /> Supertrend</label>
+          <label><input type="checkbox" id="ovCpr" /> CPR + PDH/L</label>
+          <label><input type="checkbox" id="ovDiv" checked /> RSI Div</label>
+        </div>
+        <div class="ctrl-btns">
+          <button type="button" class="btn btn-primary" id="btnRefreshChart">Refresh Chart</button>
+        </div>
+      </div>
+
+      <div class="chart-layout">
+        <div class="panel chart-main">
+          <div class="chart-title-row">
+            <strong id="chartTitle">Select a stock</strong>
+            <span class="muted mono" id="chartHoverInfo"></span>
+          </div>
+          <canvas id="priceCanvas" width="980" height="400"></canvas>
+          <div class="subchart-label muted">RSI (14)</div>
+          <canvas id="rsiCanvas" width="980" height="120"></canvas>
+        </div>
+
+        <div class="panel chart-sidebar">
+          <h3>Key Levels</h3>
+          <div id="chartSnapGrid" class="snap-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-view">
+      <div class="two-col">
+        <div class="panel">
+          <h3>My Watchlist</h3>
+          <p class="muted">Add any NSE stock symbol (validated live via Yahoo Finance).</p>
+          <div class="controls-row" style="margin-top:10px;">
+            <input type="text" id="wlAddInput" placeholder="e.g. TATAMOTORS" />
+            <button type="button" class="btn btn-primary" id="btnAddWl">Add Stock</button>
+          </div>
+          <div id="wlChips" class="wl-chips" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="panel">
+          <h3>Risk Limits &amp; Paper Account</h3>
+          <p class="muted">Guardrails enforced by Risk Shield &amp; Paper Broker.</p>
+          <div class="controls-row" style="margin-top:10px;">
+            <div class="ctrl">
+              <label>Max Risk / Trade (%)</label>
+              <input type="number" id="rkMaxRisk" value="1.5" step="0.1" min="0.2" max="5" />
+            </div>
+            <div class="ctrl">
+              <label>Daily Loss Cap (₹)</label>
+              <input type="number" id="rkDailyLoss" value="3000" step="500" min="500" />
+            </div>
+            <div class="ctrl">
+              <label>Max Open Positions</label>
+              <input type="number" id="rkMaxPos" value="3" min="1" max="15" />
+            </div>
+          </div>
+          <div class="ctrl-btns" style="margin-top:12px;">
+            <button type="button" class="btn btn-primary" id="btnSaveRisk">Save Limits</button>
+            <button type="button" class="btn btn-ghost" id="btnResetPaper">Reset Paper ₹1,00,000</button>
+          </div>
+          <div class="status-line muted" id="settingsStatus" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top:14px;">
+        <div class="panel">
+          <h3>Groww API &amp; Data Feed Status</h3>
+          <div id="growwStatusBox" class="muted" style="margin-top:8px;">Checking...</div>
+        </div>
+
+        <div class="panel">
+          <h3>Quick Guide (v2)</h3>
+          <ul class="guide-list">
+            <li><strong>Pick &amp; Analyze:</strong> Type any NSE stock for an instant verdict, or filter your watchlist with 1-click pills like <em>Strong Buy</em> or <em>Bullish RSI Div</em>.</li>
+            <li><strong>Discover NSE:</strong> Scan all ~2,800 NSE stocks, find 10%+ Big Movers &amp; Look-Alikes, or run a live 15m/1h/1d strategy scan.</li>
+            <li><strong>Risk Shield:</strong> Always check your exact Safe Qty &amp; Stop-Loss before buying. Paper Mode is active by default.</li>
+            <li><strong>Chart:</strong> Inspect candlesticks, RSI Divergence lines, VWAP, Supertrend, and CPR levels.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Core dashboard runs with ZERO external dependencies on Python 3.10+ (including 3.14)!
+# Install these OPTIONAL packages to enable live Groww API trading & Yahoo Finance market data:
+
+# Official Groww Trading API Python SDK (note: check Python version compatibility if installing on 3.14)
+# growwapi>=0.0.1
+
+# Optional: fetch live/historical NSE/BSE data without a Groww key
+# yfinance>=0.2.40
+
+# Optional: TOTP generation helper for Groww auth flows
+# pyotp>=2.9.0
+
+# Optional: .env file loader (config.py also parses .env natively)
+# python-dotenv>=1.0.0
